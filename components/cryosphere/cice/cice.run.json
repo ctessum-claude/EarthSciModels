@@ -1,0 +1,48 @@
+{
+  "esm_integrator": "0.1.0",
+  "description": "The run configuration cice.esm names in solver.external. Axes (spec/run-config.md 6.1): i and j, the B-grid x and y T-cell indices of the mounted Dynamics and Transport, are horizontal; ncat (ice thickness categories), ice_layer, snow_layer and corner are not spatial axes and lie inside a cell. cice.esm also declares cell (N_CELL = 1), the single-cell skeleton's index set, but no variable is shaped over it, so it is no axis: the single-column Thermodynamics and IceCap are written without a horizontal dimension and the coupling selects the traced cell of the i x j grid for them. No vertical axis: the ice and snow layers are two index sets. Schedule: one operator per mounted component, advanced in the ice_step order (step_therm1/2, then step_dyn_horiz's dynamics, then transport, CICE_RunMod.F90:109-369) once per coupling period dt = 3600 s (Control.dt; with ndtd = 1 the dynamics subcycle is that same step). Thermodynamics reads the traced cell of the grid, which makes it a global operator, and the document declares solver.stiffness high, so it is integrated with Rodas4 and a dense LU of its one column; dynamics and transport take the automatic method.",
+  "model": "cice.esm",
+  "axes": {
+    "horizontal": [
+      "i",
+      "j"
+    ]
+  },
+  "operators": {
+    "thermodynamics": {
+      "select": {
+        "components": "Thermodynamics"
+      }
+    },
+    "dynamics": {
+      "select": {
+        "components": "Dynamics"
+      }
+    },
+    "transport": {
+      "select": {
+        "components": "Transport"
+      }
+    }
+  },
+  "step": {
+    "dt": 3600
+  },
+  "schedule": {
+    "sequence": [
+      {
+        "leaf": "thermodynamics",
+        "alg": "Rodas4",
+        "linsolve": "dense_lu"
+      },
+      {
+        "leaf": "dynamics",
+        "alg": "auto"
+      },
+      {
+        "leaf": "transport",
+        "alg": "auto"
+      }
+    ]
+  }
+}
